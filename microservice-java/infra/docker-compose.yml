@@ -1,0 +1,80 @@
+services:
+
+  postgres:
+    image: postgres:16-alpine
+    container_name: ms_postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB}
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./postgres/init:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER} -d ${POSTGRES_DB}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+    networks:
+      - ms_network
+
+  admin-api:
+    build:
+      context: ../admin-api-service
+      dockerfile: Dockerfile
+    container_name: ms_admin_api
+    restart: unless-stopped
+    environment:
+      DB_URL: jdbc:postgresql://postgres:5432/${POSTGRES_DB}
+      DB_USERNAME: ${POSTGRES_USER}
+      DB_PASSWORD: ${POSTGRES_PASSWORD}
+      JWT_SECRET: ${ADMIN_JWT_SECRET}
+      JWT_EXPIRATION_MS: ${ADMIN_JWT_EXPIRATION_MS}
+      JWT_ISSUER: ${ADMIN_JWT_ISSUER}
+      ALLOWED_ORIGINS: ${ADMIN_ALLOWED_ORIGINS}
+      SPRING_PROFILES_ACTIVE: ${SPRING_PROFILES_ACTIVE:-dev}
+      ADMIN_DEFAULT_EMAIL: ${ADMIN_DEFAULT_EMAIL}
+      ADMIN_DEFAULT_PASSWORD: ${ADMIN_DEFAULT_PASSWORD}
+      ADMIN_DEFAULT_FULLNAME: ${ADMIN_DEFAULT_FULLNAME}
+    ports:
+      - "8081:8081"
+    depends_on:
+      postgres:
+        condition: service_healthy
+    networks:
+      - ms_network
+
+  public-api:
+     build:
+       context: ../public-api-service
+       dockerfile: Dockerfile
+     container_name: ms_public_api
+     restart: unless-stopped
+     environment:
+       DB_URL: jdbc:postgresql://postgres:5432/${POSTGRES_DB}
+       DB_USERNAME: ${POSTGRES_USER}
+       DB_PASSWORD: ${POSTGRES_PASSWORD}
+       JWT_SECRET: ${PUBLIC_JWT_SECRET}
+       JWT_EXPIRATION_MS: ${PUBLIC_JWT_EXPIRATION_MS}
+       JWT_ISSUER: ${PUBLIC_JWT_ISSUER}
+       ALLOWED_ORIGINS: ${PUBLIC_ALLOWED_ORIGINS}
+       SPRING_PROFILES_ACTIVE: ${SPRING_PROFILES_ACTIVE:-dev}
+     ports:
+       - "8080:8080"
+     depends_on:
+       postgres:
+         condition: service_healthy
+     networks:
+       - ms_network
+
+volumes:
+  postgres_data:
+    driver: local
+
+networks:
+  ms_network:
+    driver: bridge

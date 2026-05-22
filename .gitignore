@@ -1,0 +1,14 @@
+microservice-java/admin-api-service/build/
+ microservice-java/admin-api-service/bin/
+ microservice-java/admin-api-service/.gradle/
+ microservice-java/admin-api-service/.vscode/
+
+ microservice-java/public-api-service/build/
+ microservice-java/public-api-service/.gradle/
+ microservice-java/public-api-service/.vscode/
+
+ microservice-java/.vscode/
+ microservice-java/infra.sh
+ microservice-java/java.sh
+ microservice-java/docker-install.sh
+
